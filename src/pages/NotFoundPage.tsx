@@ -1,0 +1,6 @@
+import { ArrowLeft, Compass } from "lucide-react";
+import { Link } from "react-router-dom";
+import { BrandMark } from "../components/layout/brand-mark";
+import { Button } from "../components/ui/button";
+
+export function NotFoundPage() { return <div className="flex min-h-screen flex-col bg-[var(--canvas)]"><header className="border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-950"><BrandMark /></header><main className="flex flex-1 items-center justify-center px-6 py-20"><div className="max-w-md text-center"><span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-300"><Compass className="size-7" /></span><p className="mt-6 text-xs font-bold uppercase tracking-[0.16em] text-violet-600 dark:text-violet-300">404 / Off the map</p><h1 className="mt-3 font-display text-4xl font-bold tracking-[-0.06em] text-slate-950 dark:text-white">This page took a wrong turn.</h1><p className="mt-4 text-sm leading-6 text-slate-500 dark:text-slate-400">The page you’re looking for doesn’t exist in this workspace.</p><div className="mt-7 flex justify-center gap-2"><Link to="/"><Button variant="outline"><ArrowLeft className="size-4" /> Back home</Button></Link><Link to="/dashboard"><Button>Go to dashboard</Button></Link></div></div></main></div>; }

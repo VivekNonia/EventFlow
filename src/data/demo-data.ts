@@ -1,0 +1,98 @@
+import type { ActivityItem, EventRecord } from "../types";
+
+export const demoEvents: EventRecord[] = [
+  {
+    id: "design-systems-summit",
+    title: "Design Systems Summit",
+    description: "A focused day of practical talks about building calm, scalable product systems.",
+    category: "Conference",
+    date: "2024-10-18",
+    time: "09:00 AM",
+    location: "The Foundry, Austin",
+    status: "published",
+    registrations: 384,
+    capacity: 450,
+    color: "violet",
+  },
+  {
+    id: "founders-breakfast",
+    title: "Founders Breakfast",
+    description: "An intimate morning for operators sharing the decisions behind their next chapter.",
+    category: "Networking",
+    date: "2024-10-24",
+    time: "08:30 AM",
+    location: "Northline Café, Brooklyn",
+    status: "published",
+    registrations: 72,
+    capacity: 90,
+    color: "orange",
+  },
+  {
+    id: "future-of-work",
+    title: "The Future of Work",
+    description: "A live conversation on the rituals, tools, and spaces shaping high-trust teams.",
+    category: "Talk",
+    date: "2024-11-02",
+    time: "06:00 PM",
+    location: "Online",
+    status: "draft",
+    registrations: 0,
+    capacity: 300,
+    color: "blue",
+  },
+  {
+    id: "creative-coding-night",
+    title: "Creative Coding Night",
+    description: "A playful evening exploring the overlap between code, motion, and visual storytelling.",
+    category: "Workshop",
+    date: "2024-11-09",
+    time: "07:00 PM",
+    location: "Studio 09, Chicago",
+    status: "published",
+    registrations: 128,
+    capacity: 160,
+    color: "green",
+  },
+];
+
+export const demoActivities: ActivityItem[] = [
+  {
+    id: "activity-1",
+    title: "Design Systems Summit published",
+    detail: "Event status changed from draft to published",
+    time: "18 min ago",
+    icon: "check",
+  },
+  {
+    id: "activity-2",
+    title: "New registration received",
+    detail: "Avery Morgan registered for Founders Breakfast",
+    time: "42 min ago",
+    icon: "user",
+  },
+  {
+    id: "activity-3",
+    title: "Event details updated",
+    detail: "Location updated for Creative Coding Night",
+    time: "2 hrs ago",
+    icon: "edit",
+  },
+  {
+    id: "activity-4",
+    title: "New event created",
+    detail: "The Future of Work is ready for review",
+    time: "Yesterday",
+    icon: "calendar",
+  },
+];
+
+export const trendData = [
+  { label: "May 06", value: 32 },
+  { label: "May 13", value: 48 },
+  { label: "May 20", value: 42 },
+  { label: "May 27", value: 64 },
+  { label: "Jun 03", value: 56 },
+  { label: "Jun 10", value: 83 },
+  { label: "Jun 17", value: 76 },
+  { label: "Jun 24", value: 94 },
+];

@@ -1,0 +1,32 @@
+# Reference configuration for the single-instance EVENTFLOW service.
+#
+# This service serves the API and the built Vite frontend from one Express
+# process. Replace the unsynced APP_ORIGIN value with the service's HTTPS
+# origin in the Render dashboard. No credentials or generated secrets belong
+# in this file.
+services:
+  - type: web
+    name: eventflow-api
+    runtime: node
+    plan: starter
+    numInstances: 1
+    buildCommand: "npm ci --include=dev && npm run db:generate && npm run typecheck && npm run typecheck:server && npm run build"
+    startCommand: >-
+      npx --no-install prisma migrate deploy --schema prisma/schema.prisma &&
+      npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:/var/data/eventflow.db
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SESSION_TTL_HOURS
+        value: "168"
+      - key: APP_ORIGIN
+        sync: false
+    disk:
+      name: eventflow-data
+      mountPath: /var/data
+      sizeGB: 1

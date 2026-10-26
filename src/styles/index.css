@@ -1,0 +1,195 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap");
+@import "tailwindcss";
+
+/* Keep Tailwind's dark utilities aligned with the app's explicit theme toggle.
+   Without this, a dark OS preference can apply dark:* utilities while the app
+   is still using its light CSS tokens, producing low-contrast light screens. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --surface-muted: #eaf0f7;
+  --ink: #0f172a;
+  --ink-soft: #475569;
+  --ink-muted: #64748b;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --brand: #6d28d9;
+  --brand-strong: #5b21b6;
+  --brand-soft: #f3e8ff;
+  --focus: rgba(109, 40, 217, 0.2);
+  --focus-ring: #7c3aed;
+  --danger: #be123c;
+  --danger-soft: #fff1f2;
+  --danger-line: #fecdd3;
+  --shadow-card: 0 12px 40px -28px rgba(15, 23, 42, 0.32);
+}
+
+html.dark {
+  --canvas: #090b12;
+  --surface: #111522;
+  --surface-raised: #151b2a;
+  --surface-subtle: #171c2b;
+  --surface-muted: #20283a;
+  --ink: #f8fafc;
+  --ink-soft: #c0c8d7;
+  --ink-muted: #8793a8;
+  --line: #232b3d;
+  --line-strong: #3a465d;
+  --brand: #a78bfa;
+  --brand-strong: #c4b5fd;
+  --brand-soft: #26194d;
+  --focus: rgba(167, 139, 250, 0.2);
+  --focus-ring: #a78bfa;
+  --danger: #fda4af;
+  --danger-soft: rgba(127, 29, 29, 0.3);
+  --danger-line: rgba(159, 18, 57, 0.65);
+  --shadow-card: 0 16px 42px -28px rgba(0, 0, 0, 0.58);
+}
+
+@theme inline {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+}
+
+* {
+  border-color: var(--line);
+}
+
+html {
+  min-width: 320px;
+  background: var(--canvas);
+  color-scheme: light;
+  scroll-behavior: auto;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Slate 400 is too faint for readable helper text on a white surface. Keep
+   the existing dark-theme tone, but strengthen it when the explicit app theme
+   is light so metadata, timestamps, and supporting copy remain legible. */
+html:not(.dark) .text-slate-400 {
+  color: #64748b;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(124, 58, 237, 0.18);
+}
+
+.font-display {
+  font-family: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.container-shell {
+  width: min(100% - 2rem, 1180px);
+  margin-inline: auto;
+}
+
+.container-wide {
+  width: min(100% - 2rem, 1320px);
+  margin-inline: auto;
+}
+
+.grid-paper {
+  background-image: linear-gradient(to right, rgba(148, 163, 184, 0.11) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.11) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.dark .grid-paper {
+  background-image: linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--focus);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (min-width: 640px) {
+  .container-shell,
+  .container-wide {
+    width: min(100% - 3rem, 1180px);
+  }
+
+  .container-wide {
+    width: min(100% - 3rem, 1320px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .container-shell,
+  .container-wide {
+    width: min(100% - 5rem, 1180px);
+  }
+
+  .container-wide {
+    width: min(100% - 5rem, 1320px);
+  }
+}

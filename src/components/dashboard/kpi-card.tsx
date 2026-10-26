@@ -1,0 +1,8 @@
+import type { ReactNode } from "react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { Card } from "../ui/card";
+
+export function KpiCard({ label, value, change, trend, icon, accent = "violet" }: { label: string; value: string; change: string; trend: "up" | "down" | "neutral"; icon: ReactNode; accent?: "violet" | "blue" | "orange" | "green" }) {
+  const trendClass = trend === "up" ? "text-emerald-600 dark:text-emerald-400" : trend === "down" ? "text-rose-600 dark:text-rose-400" : "text-slate-400";
+  return <Card className="relative overflow-hidden p-5 sm:p-6"><div className={`absolute right-0 top-0 h-24 w-24 translate-x-8 -translate-y-8 rounded-full ${accent === "violet" ? "bg-violet-100/70 dark:bg-violet-900/20" : accent === "blue" ? "bg-blue-100/70 dark:bg-blue-900/20" : accent === "orange" ? "bg-orange-100/70 dark:bg-orange-900/20" : "bg-emerald-100/70 dark:bg-emerald-900/20"}`} /><div className="relative flex items-start justify-between gap-3"><div><p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</p><p className="mt-3 font-display text-3xl font-bold tracking-[-0.06em] text-slate-950 dark:text-white">{value}</p><div className="mt-3 flex items-center gap-1.5 text-xs"><span className={`inline-flex items-center font-bold ${trendClass}`}>{trend === "up" ? <ArrowUpRight className="size-3.5" /> : trend === "down" ? <ArrowDownRight className="size-3.5" /> : null}{change}</span>{trend !== "neutral" && <span className="text-slate-400">vs last month</span>}</div></div><span className="flex size-10 items-center justify-center rounded-xl bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{icon}</span></div></Card>;
+}

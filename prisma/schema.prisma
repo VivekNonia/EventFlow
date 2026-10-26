@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String           @id @default(uuid())
+  email            String           @unique
+  passwordHash     String
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  sessions         Session[]
+  profile          Profile?
+  preferences      UserPreferences?
+  organizedEvents  Event[]          @relation("EventOrganizer")
+  registrations    Registration[]   @relation("RegistrationAttendee")
+  markedAttendance Attendance[]     @relation("AttendanceMarker")
+  activityLogs     ActivityLog[]    @relation("ActivityActor")
+
+  @@index([createdAt])
+}
+
+model Session {
+  id            String    @id @default(uuid())
+  userId        String
+  tokenHash     String    @unique
+  csrfTokenHash String
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([revokedAt, expiresAt])
+}
+
+model Profile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  fullName         String?
+  organizationName String?
+  avatarUrl        String?
+  timezone         String   @default("Asia/Kolkata")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([timezone])
+}
+
+model UserPreferences {
+  id                      String   @id @default(uuid())
+  userId                  String   @unique
+  theme                   String   @default("light")
+  timezone                String   @default("Asia/Kolkata")
+  notificationPreferences String   @default("{}")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Event {
+  id                   String         @id @default(uuid())
+  organizerId          String
+  title                String
+  slug                 String?        @unique
+  shortDescription     String?
+  description          String?
+  coverImageUrl        String?
+  category             String?
+  eventType            String
+  startAt              DateTime
+  endAt                DateTime
+  timezone             String         @default("Asia/Kolkata")
+  venueName            String?
+  venueAddress         String?
+  meetingUrl           String?
+  capacity             Int
+  registrationOpensAt  DateTime?
+  registrationClosesAt DateTime?
+  registrationFeeMinor Int            @default(0)
+  currency             String         @default("INR")
+  visibility           String         @default("public")
+  status               String         @default("draft")
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  organizer            User           @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
+  registrations        Registration[]
+  activityLogs         ActivityLog[]
+
+  @@index([organizerId, createdAt])
+  @@index([status, visibility, startAt])
+}
+
+model Registration {
+  id           String      @id @default(uuid())
+  eventId      String
+  attendeeId   String
+  status       String      @default("registered")
+  registeredAt DateTime    @default(now())
+  cancelledAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  event        Event       @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  attendee     User        @relation("RegistrationAttendee", fields: [attendeeId], references: [id], onDelete: Restrict)
+  attendance   Attendance?
+
+  @@unique([eventId, attendeeId])
+  @@index([attendeeId, createdAt])
+  @@index([eventId, status])
+}
+
+model Attendance {
+  id             String       @id @default(uuid())
+  registrationId String       @unique
+  markedPresent  Boolean      @default(false)
+  markedAt       DateTime?
+  markedById     String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  markedBy       User?        @relation("AttendanceMarker", fields: [markedById], references: [id], onDelete: SetNull)
+}
+
+model ActivityLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  eventId    String?
+  actionType String
+  metadata   String   @default("{}")
+  createdAt  DateTime @default(now())
+  actor      User?    @relation("ActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
+  event      Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([eventId, createdAt])
+}
