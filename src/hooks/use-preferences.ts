@@ -40,7 +40,6 @@ export function usePreferences(userId: string | null) {
       if (!row) throw new Error(loadError);
       if (active.current && currentUserId.current === userId && generation === request.current) {
         setPreferences(row);
-        setTheme(row.theme);
       }
     } catch (cause) {
       if (active.current && currentUserId.current === userId && generation === request.current) {
@@ -49,7 +48,7 @@ export function usePreferences(userId: string | null) {
     } finally {
       if (active.current && currentUserId.current === userId && generation === request.current) setLoading(false);
     }
-  }, [setTheme, userId]);
+  }, [userId]);
 
   useEffect(() => {
     active.current = true;

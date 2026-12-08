@@ -1,12 +1,15 @@
 import { z } from "zod";
 
-const supportedTimezones = new Set(Intl.supportedValuesOf("timeZone"));
-supportedTimezones.add("UTC");
+export function isValidTimezone(timezone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
-export const timezoneSchema = z.string().trim().min(1).max(80).refine(
-  (value) => supportedTimezones.has(value),
-  "timezone must be a valid IANA timezone",
-);
+export const timezoneSchema = z.string().trim().min(1).max(80).refine(isValidTimezone, "timezone must be a valid IANA timezone");
 
 export const httpUrlSchema = z.string().trim().url().max(2048).refine(
   (value) => {

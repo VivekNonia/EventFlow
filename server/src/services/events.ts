@@ -1,7 +1,8 @@
 import { Prisma, type Event, type PrismaClient } from "@prisma/client";
 import { prisma } from "../db.js";
 import { badRequest, conflict, forbidden, notFound } from "../errors.js";
-import type { EventCreateInput, EventDiscoveryQuery, EventPatchInput } from "../schemas/events.js";
+import { isValidTimezone } from "../schemas/common.js";
+import { coverImageUrlSchema, type EventCreateInput, type EventDiscoveryQuery, type EventPatchInput } from "../schemas/events.js";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 type EventWithCount = Event & { _count?: { registrations: number } };
@@ -9,9 +10,7 @@ type EventWithCount = Event & { _count?: { registrations: number } };
 const DEFAULT_TIMEZONE = "Asia/Kolkata";
 const SUPPORTED_EVENT_TYPES = new Set(["in_person", "online", "hybrid"]);
 const SUPPORTED_VISIBILITIES = new Set(["public", "private"]);
-const SUPPORTED_TIMEZONES = new Set(Intl.supportedValuesOf("timeZone"));
 const SUPPORTED_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
-SUPPORTED_TIMEZONES.add("UTC");
 
 function iso(value: Date | null): string | null {
   return value?.toISOString() ?? null;
@@ -109,7 +108,7 @@ function assertPublishable(event: Event): void {
   if (!SUPPORTED_EVENT_TYPES.has(event.eventType)) throw badRequest("event_type is not supported.");
   if (event.startAt <= new Date()) throw badRequest("start_at must be in the future before publishing.");
   if (event.capacity <= 0) throw badRequest("capacity must be positive.");
-  if (!SUPPORTED_TIMEZONES.has(event.timezone)) throw badRequest("timezone must be a valid IANA timezone.");
+  if (!isValidTimezone(event.timezone)) throw badRequest("timezone must be a valid IANA timezone.");
   assertDateRelationships(event);
   if ((event.eventType === "in_person" || event.eventType === "hybrid")
     && (!event.venueName?.trim() || !event.venueAddress?.trim())) {
@@ -118,8 +117,8 @@ function assertPublishable(event: Event): void {
   if ((event.eventType === "online" || event.eventType === "hybrid") && !isHttpUrl(event.meetingUrl)) {
     throw badRequest("Online events require an http or https meeting_url.");
   }
-  if (event.coverImageUrl && !isHttpUrl(event.coverImageUrl)) {
-    throw badRequest("cover_image_url must use http or https.");
+  if (event.coverImageUrl && !coverImageUrlSchema.safeParse(event.coverImageUrl).success) {
+    throw badRequest("cover_image_url must use http or reference an uploaded event cover.");
   }
   if (event.registrationClosesAt && event.registrationClosesAt <= new Date()) {
     throw badRequest("registration_closes_at must be in the future before publishing.");

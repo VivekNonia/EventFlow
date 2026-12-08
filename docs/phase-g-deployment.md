@@ -33,9 +33,9 @@ browser -> HTTPS EVENTFLOW service
   redeploy is not a substitute for a tested SQLite backup and restore.
 - In production, the Express app serves API routes under `/api` and the built
   Vite `dist` directory for the browser UI. Keep the frontend and API on this
-  same origin for the simplest cookie and CSRF configuration. A separate
-  frontend host remains possible by setting `VITE_API_BASE_URL` at build time,
-  but it is not required by the recommended deployment.
+  same origin. Separate frontend/API origins are currently unsupported because
+  the API does not configure CORS; setting `VITE_API_BASE_URL` alone does not
+  enable cross-origin browser requests.
 - A persistent-disk Render service has a single-instance deployment boundary
   and does not provide zero-downtime instance overlap. Plan a brief
   maintenance window for releases and migrations.
@@ -69,7 +69,7 @@ Set these on the API service. Do not commit production values to `.env`,
 | `APP_ORIGIN` | `https://<service-host>` | Exact browser origin, with no path, query, hash, username, or password. For the recommended unified service, use the public Render service origin. HTTPS is required in production. |
 | `TRUST_PROXY` | `1` | Use the numeric number of trusted proxy hops. The production config rejects `true`; use the smallest value that matches the platform path. |
 | `SESSION_TTL_HOURS` | `168` or an approved value from `1` to `720` | Existing default is seven days. Changing it affects new/renewed sessions. |
-| `VITE_API_BASE_URL` | unset for unified hosting | Optional build-time API origin when the frontend is hosted separately, for example `https://<api-host>/api`. Leave unset when the frontend and API are same-origin under `/api`. This is not a secret. |
+| `VITE_API_BASE_URL` | unset | Optional same-origin API base path; it does not enable separate-origin hosting. This is not a secret. |
 | `VITE_APP_NAME` | `EVENTFLOW` | Optional frontend display value. |
 
 There is no `SESSION_SECRET` setting in the current application. Do not invent
@@ -268,12 +268,13 @@ The following limits remain release constraints:
 - **Persistent storage:** anything outside the mounted database directory is
   disposable. SQLite writes need sufficient disk capacity and protected file
   permissions.
-- **Operational gaps:** payment collection, email delivery, binary uploads, and
-  password-recovery email are not implemented.
-- **Dependency advisory:** the Phase E audit records unresolved high-severity
-  advisory `GHSA-ggr8-5vv4-36mx` in the Prisma CLI dependency chain. Do not
-  claim it is fixed by this deployment configuration; review it before a
-  broader production rollout.
+- **Operational gaps:** payment collection, email delivery, and password-recovery
+  email are not implemented. Event cover uploads use `UPLOAD_DIR`, which must
+  point to persistent storage.
+- **Dependency advisories:** the latest audit reports unresolved high-severity
+  advisories for `deepmerge-ts` and `effect` in the Prisma CLI dependency chain.
+  Do not claim they are fixed by this deployment configuration; review them
+  before a broader production rollout. See the Phase E audit follow-up.
 - **Recovery evidence:** the repository documents and demonstrates disposable
   SQLite backup/restore, but no production cutover or provider recovery has
   been performed.
@@ -288,8 +289,7 @@ The following limits remain release constraints:
       service process.
 - [ ] `NODE_ENV`, explicit `DATABASE_URL`, HTTPS `APP_ORIGIN`, numeric
       `TRUST_PROXY`, and approved session TTL are set.
-- [ ] The frontend build has the correct `VITE_API_BASE_URL`, or same-origin
-      routing for `/api` is configured.
+- [ ] The frontend and API use the same origin, with `/api` routed to Express.
 - [ ] A pre-release SQLite backup exists outside the application disk and its
       migration version/commit are recorded.
 - [ ] The runtime migration command has been reviewed for the release and will

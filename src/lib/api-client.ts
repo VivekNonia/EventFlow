@@ -81,7 +81,8 @@ async function send<T>(path: string, options: ApiRequestOptions, retrying = fals
 
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
-  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  const isBlobBody = typeof Blob !== "undefined" && requestBody instanceof Blob;
+  if (options.body !== undefined && !isBlobBody) headers.set("Content-Type", "application/json");
   if (needsCsrf && csrfToken) headers.set("X-CSRF-Token", csrfToken);
 
   const response = await fetch(getUrl(path), {
@@ -89,7 +90,7 @@ async function send<T>(path: string, options: ApiRequestOptions, retrying = fals
     method,
     headers,
     credentials: "include",
-    body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
+    body: requestBody === undefined ? undefined : isBlobBody ? requestBody : JSON.stringify(requestBody),
   });
   const body = await readResponseBody(response);
   if (!response.ok) {

@@ -39,8 +39,11 @@ export const requestSecurity: RequestHandler = (req, res, next) => {
     return;
   }
 
-  if (unsafe && hasNonEmptyBody(req) && !req.is("application/json")) {
-    next(new AppError(415, "JSON_REQUIRED", "State-changing requests with a body must use application/json."));
+  const isEventCoverUpload = req.method === "POST"
+    && req.originalUrl.split("?", 1)[0] === "/api/uploads/event-cover"
+    && Boolean(req.is(["image/jpeg", "image/png", "image/webp"]));
+  if (unsafe && hasNonEmptyBody(req) && !req.is("application/json") && !isEventCoverUpload) {
+    next(new AppError(415, "JSON_REQUIRED", "State-changing requests must use application/json or a supported event-cover image type."));
     return;
   }
   next();

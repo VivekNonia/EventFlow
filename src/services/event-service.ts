@@ -246,6 +246,15 @@ export const eventService = {
     return unwrapEvent(response);
   },
 
+  async uploadCoverImage(file: File) {
+    const response = await apiClient.request<{ cover_image_url: string }>("/uploads/event-cover", {
+      method: "POST",
+      headers: { "Content-Type": file.type },
+      body: file,
+    });
+    return response.cover_image_url;
+  },
+
   async publish(id: string) {
     const response = await apiClient.post<EventResponse>(`/events/${id}/publish`);
     return unwrapEvent(response);

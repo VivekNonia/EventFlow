@@ -15,6 +15,7 @@ rmSync(`${databasePath}-journal`, { force: true });
 process.env.NODE_ENV = "test";
 process.env.DATABASE_URL = `file:${databasePath.replaceAll("\\", "/")}`;
 process.env.APP_ORIGIN = "http://localhost:5173";
+process.env.UPLOAD_DIR = resolve(testDirectory, "uploads");
 
 execFileSync(process.execPath, [resolve(root, "node_modules/prisma/build/index.js"), "migrate", "deploy", "--schema", resolve(root, "prisma/schema.prisma")], {
   cwd: root,
@@ -108,6 +109,15 @@ after(async () => {
 });
 
 describe("EVENTFLOW Phase E security and readiness", () => {
+  it("uses the documented schema-relative SQLite path by default", () => {
+    const original = { NODE_ENV: process.env.NODE_ENV, DATABASE_URL: process.env.DATABASE_URL };
+    process.env.NODE_ENV = "development";
+    delete process.env.DATABASE_URL;
+    assert.equal(getConfig().databaseUrl, "file:./dev.db");
+    process.env.NODE_ENV = original.NODE_ENV;
+    process.env.DATABASE_URL = original.DATABASE_URL;
+  });
+
   it("requires explicit secure production configuration and sets secure cookie flags", async () => {
     const original = { NODE_ENV: process.env.NODE_ENV, DATABASE_URL: process.env.DATABASE_URL, APP_ORIGIN: process.env.APP_ORIGIN };
     process.env.NODE_ENV = "production";
@@ -150,6 +160,63 @@ describe("EVENTFLOW Phase E security and readiness", () => {
     const invalidId = await new TestClient().json("/api/events/not-a-uuid");
     assert.equal(invalidId.response.status, 400);
     assert.equal(invalidId.body.error.code, "VALIDATION_ERROR");
+  });
+
+  it("authenticates image uploads, validates image bytes, and serves persisted covers", async () => {
+    const owner = new TestClient();
+    await register(owner, "phase-e-cover-owner@example.test");
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/iS8AAAAASUVORK5CYII=", "base64");
+    const uploaded = await owner.json("/api/uploads/event-cover", {
+      method: "POST",
+      headers: { "content-type": "image/png" },
+      body: png,
+    });
+    assert.equal(uploaded.response.status, 201, JSON.stringify(uploaded.body));
+    assert.match(uploaded.body.cover_image_url, /^\/uploads\/event-covers\/[0-9a-f-]+\.png$/i);
+
+    const servedImage = await owner.request(uploaded.body.cover_image_url);
+    assert.equal(servedImage.status, 200);
+    assert.match(servedImage.headers.get("content-type") ?? "", /image\/png/);
+    assert.deepEqual(Buffer.from(await servedImage.arrayBuffer()), png);
+
+    const event = await owner.json("/api/events", {
+      method: "POST",
+      body: JSON.stringify({ ...eventInput("Uploaded cover event"), cover_image_url: uploaded.body.cover_image_url }),
+    });
+    assert.equal(event.response.status, 201, JSON.stringify(event.body));
+    assert.equal(event.body.event.cover_image_url, uploaded.body.cover_image_url);
+
+    const invalidImage = await owner.json("/api/uploads/event-cover", {
+      method: "POST",
+      headers: { "content-type": "image/png" },
+      body: Buffer.from("not an image"),
+    });
+    assert.equal(invalidImage.response.status, 400);
+    const oversizedImage = await owner.request("/api/uploads/event-cover", {
+      method: "POST",
+      headers: { "content-type": "image/png" },
+      body: Buffer.alloc(5 * 1024 * 1024 + 1),
+    });
+    assert.equal(oversizedImage.status, 413);
+    assert.equal((await new TestClient().request("/api/uploads/event-cover", {
+      method: "POST",
+      headers: { "content-type": "image/png" },
+      body: png,
+    })).status, 401);
+  });
+
+  it("accepts valid IANA timezone aliases when publishing events", async () => {
+    const owner = new TestClient();
+    await register(owner, "phase-e-timezone-owner@example.test");
+    const event = await owner.json("/api/events", {
+      method: "POST",
+      body: JSON.stringify({ ...eventInput("Kolkata timezone event"), timezone: "Asia/Kolkata" }),
+    });
+    assert.equal(event.response.status, 201, JSON.stringify(event.body));
+
+    const published = await owner.json(`/api/events/${event.body.event.id}/publish`, { method: "POST" });
+    assert.equal(published.response.status, 200, JSON.stringify(published.body));
+    assert.equal(published.body.event.timezone, "Asia/Kolkata");
   });
 
   it("enforces the login rate limit without exposing validation internals", async () => {

@@ -2,6 +2,18 @@ import { z } from "zod";
 import { dateTimeSchema, httpUrlSchema, timezoneSchema, uuidSchema } from "./common.js";
 
 const SUPPORTED_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
+const uploadedCoverImageUrlSchema = z.string().regex(
+  /^\/uploads\/event-covers\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/i,
+);
+export const coverImageUrlSchema = z.string().trim().max(2048).refine((value) => {
+  if (uploadedCoverImageUrlSchema.safeParse(value).success) return true;
+  try {
+    const protocol = new URL(value).protocol;
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}, "cover_image_url must use http or https or reference an uploaded event cover");
 
 export const eventTypeSchema = z.enum(["in_person", "online", "hybrid"]);
 export const visibilitySchema = z.enum(["public", "private"]);
@@ -10,7 +22,7 @@ const eventFieldsSchema = z.object({
   title: z.string().trim().max(240).optional(),
   short_description: z.string().trim().max(500).nullable().optional(),
   description: z.string().max(20_000).nullable().optional(),
-  cover_image_url: httpUrlSchema.nullable().optional(),
+  cover_image_url: coverImageUrlSchema.nullable().optional(),
   category: z.string().trim().max(120).nullable().optional(),
   event_type: eventTypeSchema.optional(),
   start_at: dateTimeSchema.optional(),

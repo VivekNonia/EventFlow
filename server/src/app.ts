@@ -14,6 +14,7 @@ import { eventsRouter } from "./routes/events.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 import { activityRouter } from "./routes/activity.js";
 import { exportsRouter } from "./routes/exports.js";
+import { uploadsRouter } from "./routes/uploads.js";
 
 export function createApp() {
   const config = getConfig();
@@ -22,6 +23,13 @@ export function createApp() {
   app.set("trust proxy", config.trustProxy);
   app.use(helmet());
   app.use(cookieParser());
+  app.use("/uploads/event-covers", express.static(join(config.uploadDir, "event-covers"), {
+    fallthrough: false,
+    index: false,
+    dotfiles: "deny",
+    immutable: true,
+    maxAge: "1y",
+  }));
   app.use("/api", requestSecurity);
   app.use(express.json({ limit: "50kb" }));
 
@@ -34,6 +42,7 @@ export function createApp() {
   app.use("/api/dashboard", dashboardRouter);
   app.use("/api/activity", activityRouter);
   app.use("/api/exports", exportsRouter);
+  app.use("/api/uploads", uploadsRouter);
 
   if (config.isProduction) {
     const clientDistPath = resolve(process.cwd(), "dist");

@@ -39,7 +39,7 @@ npm run build
 
 ## Local backend setup
 
-Copy `.env.example` to `.env` and adjust the local backend values if needed. Keep `.env` out of source control. The browser only uses the optional `VITE_API_BASE_URL`; it never receives database credentials or session secrets.
+Copy `.env.example` to `.env` and adjust the local backend values if needed. Keep `.env` out of source control. The browser only uses the optional same-origin `VITE_API_BASE_URL`; it never receives database credentials or session secrets.
 
 Initialize Prisma and SQLite:
 
@@ -56,7 +56,7 @@ npm run dev:server
 npm run dev
 ```
 
-The Express API listens on `http://localhost:3001`; Vite listens on `http://localhost:5173` and proxies `/api` to Express. The persistent development database is `prisma/dev.db` and is ignored by Git.
+The Express API listens on `http://localhost:3001`; Vite listens on `http://localhost:5173` and proxies `/api` to Express. The persistent development database is `prisma/dev.db` and is ignored by Git. The default `DATABASE_URL=file:./dev.db` is relative to `prisma/schema.prisma`.
 
 ## Backend boundaries
 
@@ -77,7 +77,7 @@ comparisons correct.
 
 ## Phase D frontend boundaries
 
-Authentication, profiles, preferences, events, registrations, attendance, activity, analytics, and calendar records use the local Express/SQLite backend. Authorized organizers can download registration, attendance, and event-report CSV files; exports are ownership-scoped and formula-safe. Cover images are represented by validated HTTP URLs; binary uploads and payment processing are intentionally out of scope. Paid events store integer minor units (`registration_fee_minor`) and display prices, but checkout is not available and no payment is collected or marked as paid.
+Authentication, profiles, preferences, events, registrations, attendance, activity, analytics, and calendar records use the local Express/SQLite backend. Authorized organizers can download registration, attendance, and event-report CSV files; exports are ownership-scoped and formula-safe. Cover images can use validated HTTP URLs or uploaded JPEG, PNG, and WebP files up to 5 MB. Uploads are stored in `UPLOAD_DIR` (default `uploads/`); deployments must point it at persistent storage. Paid events store integer minor units (`registration_fee_minor`) and display prices, but checkout is not available and no payment is collected or marked as paid.
 
 The theme toggle works locally and can be persisted through `user_preferences` from Settings. Public and organizer routes are defined in `src/routes/AppRoutes.tsx`; dashboard routes are protected by `src/routes/RequireAuth.tsx`.
 
@@ -100,10 +100,10 @@ SQLite deployment requires persistent writable storage and backups before any
 upgrade. Follow `docs/sqlite-backup-restore.md` for the safe
 stop/checkpoint/backup/restore procedure. The default sensitive-route rate
 limiter is process-local, so a multi-instance deployment needs a shared
-rate-limit store or a single-process deployment guarantee. `npm audit` reports
-the high-severity `GHSA-ggr8-5vv4-36mx` advisory through the Prisma CLI
-dependency chain; the automated fix requires a breaking Prisma upgrade and is
-tracked in `docs/phase-e-audit.md`.
+rate-limit store or a single-process deployment guarantee. The latest
+`npm audit` still reports high-severity advisories for `deepmerge-ts` and
+`effect` through Prisma CLI dependencies. The automatic fix requires a
+breaking Prisma upgrade; see `docs/phase-e-audit.md`.
 
 ## Phase G deployment
 
