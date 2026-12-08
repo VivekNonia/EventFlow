@@ -1,130 +1,158 @@
 # EVENTFLOW
 
-EVENTFLOW is a React application for creating, managing, discovering, and understanding events. Phase D completes organizer exports, paid-event configuration without payment collection, historical analytics, persistent calendar data, attendee workflows, activity, and settings on the secure Express/Prisma SQLite backend.
+EVENTFLOW is an event management platform for organizers and attendees. Organizers can create and publish events, manage registrations and attendance, and review activity and analytics. Attendees can discover public events and register.
 
-## Stack
+## Features
 
-- React 19 + TypeScript (strict mode)
-- Vite 8
-- React Router
-- Tailwind CSS 4 via `@tailwindcss/vite`
-- Lucide React
-- Local shadcn-style primitives in `src/components/ui`
-- Node 24 + Express 5 + Prisma 6 + SQLite API foundation
-- Argon2id password hashing, opaque HttpOnly sessions, and double-submit CSRF protection
+- Public event directory with event details and category filters
+- Organizer accounts and protected dashboards
+- Event creation, editing, draft and publishing workflows
+- In-person, online, and hybrid event details, including timezone-aware schedules
+- JPEG, PNG, and WebP cover image uploads (up to 5 MB), as well as external image URLs
+- Registration and capacity management
+- Attendance tracking and organizer-scoped CSV exports
+- Historical analytics, dashboard activity, and calendar views
+- Persisted profile, notification, and appearance preferences
+- Responsive interface with light and dark themes
+
+**Payments and email:** Paid events can display a registration price, but checkout and payment collection are not implemented. Notification preferences are stored, but no email delivery service is configured.
+
+## Technology
+
+- React 19, TypeScript, React Router, and Vite 8
+- Tailwind CSS 4 and Lucide React
+- Node.js, Express 5, Prisma 6, and SQLite
+- Argon2id password hashing, HttpOnly sessions, and CSRF protection
+
+## Requirements
+
+- Node.js 20 or later
+- npm
 
 ## Run locally
 
-```bash
-npm install
-npm run dev
+From the project root:
+
+1. Install dependencies:
+
+   ```sh
+   npm ci
+   ```
+
+2. Create a local environment file. On macOS/Linux:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+   In PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+3. Generate the Prisma client and apply the development migrations:
+
+   ```sh
+   npm run db:generate
+   npm run db:migrate
+   ```
+
+4. Start the API and frontend in separate terminals:
+
+   ```sh
+   npm run dev:server
+   ```
+
+   ```sh
+   npm run dev
+   ```
+
+5. Open [http://localhost:5173](http://localhost:5173). The frontend proxies `/api` requests to the Express API at `http://localhost:3001`.
+
+Create an account through the application to use the organizer dashboard. The seed command does not create demo users or events.
+
+## Environment configuration
+
+The root `.env.example` documents the local defaults. Copy it to `.env` and keep that file out of version control. Never put database credentials or server secrets in client-side `VITE_` variables.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `NODE_ENV` | Runtime environment (`development`, `test`, or `production`) | `development` |
+| `PORT` | Express API port | `3001` |
+| `DATABASE_URL` | Prisma SQLite connection string | `file:./dev.db` |
+| `UPLOAD_DIR` | Directory used to store event cover uploads | `uploads` |
+| `SESSION_TTL_HOURS` | Session lifetime in hours | `168` |
+| `APP_ORIGIN` | Application origin used for origin checks and security configuration | `http://localhost:5173` |
+| `TRUST_PROXY` | Trusted proxy setting; use a numeric hop count behind a proxy | `false` |
+| `VITE_API_BASE_URL` | Optional same-origin API base path for the browser client | Unset; Vite's `/api` proxy is used in development |
+
+The default `DATABASE_URL` is relative to `prisma/schema.prisma`, so it resolves to `prisma/dev.db`. In production, set `DATABASE_URL` explicitly and use an HTTPS `APP_ORIGIN` with no path.
+
+Uploaded images are served from `/uploads/event-covers/`. The upload directory should be on persistent storage in deployments so images survive restarts and releases.
+
+## Common commands
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run dev:server` | Start the Express API in watch mode |
+| `npm run typecheck` | Type-check the frontend and shared TypeScript project |
+| `npm run typecheck:server` | Type-check the server |
+| `npm run build` | Build and type-check the frontend and server |
+| `npm run build:server` | Build the server TypeScript output |
+| `npm run preview` | Preview the production frontend build |
+| `npm run db:generate` | Generate the Prisma client |
+| `npm run db:migrate` | Apply development migrations |
+| `npm run test:backend` | Run the backend integration test suites |
+| `npm run start` | Start the production Express server |
+
+The production server serves both the built frontend and the API from one origin. For a production database, deploy existing migrations with:
+
+```sh
+npx --no-install prisma migrate deploy --schema prisma/schema.prisma
 ```
 
-Run the backend in a second terminal:
+Back up a persistent SQLite database before deploying migrations.
 
-```bash
-npm run db:generate
-npm run db:migrate
-npm run dev:server
-```
+## Security and data handling
 
-The Vite development server keeps its existing port (`5173`) and proxies `/api` to the API at `http://localhost:3001`. `npm run dev:client` is an explicit alias for the existing frontend command. Copy `.env.example` to `.env` (or `.env.local` for browser-only values) and adjust `DATABASE_URL` or `PORT` when needed.
+- Passwords are hashed with Argon2id. Session tokens are opaque and issued in HttpOnly cookies.
+- State-changing authenticated requests use CSRF protection.
+- Organizer operations are scoped to the authenticated account; public discovery exposes only published public events.
+- Uploads require authentication and CSRF protection. The server validates JPEG, PNG, or WebP content and enforces a 5 MB limit.
+- Keep `.env`, database files, and uploaded files out of source control. The repository's ignore rules exclude local environment files and generated data.
 
-Useful checks:
+## Deployment
 
-```bash
-npm run typecheck
-npm run build
-```
+[`render.yaml`](render.yaml) is a reference blueprint for a single-instance Render service. It builds the frontend and backend, runs Prisma migrations at startup, serves the app and API from one HTTPS origin, and mounts persistent storage at `/var/data` for SQLite and cover uploads.
 
-## Local backend setup
+Before deploying:
 
-Copy `.env.example` to `.env` and adjust the local backend values if needed. Keep `.env` out of source control. The browser only uses the optional same-origin `VITE_API_BASE_URL`; it never receives database credentials or session secrets.
+1. Review the service plan, persistent disk size, and region in the Render dashboard.
+2. Set `APP_ORIGIN` to the service's HTTPS origin.
+3. Confirm that the SQLite database and `UPLOAD_DIR` resolve to the mounted persistent disk.
+4. Back up the database before applying migrations.
+5. Keep the service to one instance when using local SQLite storage; multiple instances require a shared database and shared rate-limit storage.
 
-Initialize Prisma and SQLite:
+The deployment configuration does not provision external services, create credentials, or perform a production release on your behalf.
 
-```bash
-npm run db:generate
-npm run db:migrate
-npm run db:seed
-```
+## Tests
 
-Start the API and frontend in separate terminals:
+Run the backend integration suites with:
 
-```bash
-npm run dev:server
-npm run dev
-```
-
-The Express API listens on `http://localhost:3001`; Vite listens on `http://localhost:5173` and proxies `/api` to Express. The persistent development database is `prisma/dev.db` and is ignored by Git. The default `DATABASE_URL=file:./dev.db` is relative to `prisma/schema.prisma`.
-
-## Backend boundaries
-
-The backend exposes health, CSRF issuance, authentication/session lifecycle, profile/preferences, event lifecycle, public discovery, registrations, attendance, organizer CSV exports, historical analytics, and activity records. State-changing authenticated requests require the `eventflow_csrf` cookie and matching `x-csrf-token` header. Session tokens and password hashes are never stored in plaintext. `npm run db:seed` is intentionally a no-op and does not create a known-password account or fake event data.
-
-The Prisma schema includes event, registration, attendance, and activity-log tables. Public responses only expose published, public events; organizer operations derive identity from the authenticated session. State-changing requests require the `eventflow_csrf` cookie and matching `x-csrf-token` header.
-
-The versioned SQLite migrations are:
-
-- `prisma/migrations/20261011231417_phase_b_foundation/migration.sql`
-- `prisma/migrations/20261012000200_integrity_guards/migration.sql`
-- `prisma/migrations/20261012000300_datetime_trigger_compatibility/migration.sql`
-
-The latter two add SQLite-level identity, JSON, fee, eligibility, capacity, and
-duplicate-registration protections. Prisma 6 stores SQLite `DateTime` values as
-Unix-millisecond integers, so the compatibility migration keeps trigger time
-comparisons correct.
-
-## Phase D frontend boundaries
-
-Authentication, profiles, preferences, events, registrations, attendance, activity, analytics, and calendar records use the local Express/SQLite backend. Authorized organizers can download registration, attendance, and event-report CSV files; exports are ownership-scoped and formula-safe. Cover images can use validated HTTP URLs or uploaded JPEG, PNG, and WebP files up to 5 MB. Uploads are stored in `UPLOAD_DIR` (default `uploads/`); deployments must point it at persistent storage. Paid events store integer minor units (`registration_fee_minor`) and display prices, but checkout is not available and no payment is collected or marked as paid.
-
-The theme toggle works locally and can be persisted through `user_preferences` from Settings. Public and organizer routes are defined in `src/routes/AppRoutes.tsx`; dashboard routes are protected by `src/routes/RequireAuth.tsx`.
-
-## Checks
-
-```bash
-npm run typecheck
-npm run build
-npm run typecheck:server
+```sh
 npm run test:backend
 ```
 
-The backend test command creates and removes isolated SQLite databases under `tests/backend/.tmp`, `tests/backend/.tmp-phase-c`, `tests/backend/.tmp-phase-d`, and `tests/backend/.tmp-phase-e`. It exercises cookie sessions, CSRF, validation, profile/preferences authorization, password-change revocation, logout, event lifecycle and ownership, public discovery, registrations, capacity races, fee validation, formula-safe CSV exports, export authorization, organizer cancellation, historical analytics, attendance calculations, dashboard metrics, activity logging, production configuration, rate limiting, malformed JSON, session expiry, restart persistence, and cross-organizer isolation. Analytics uses UTC calendar ranges and returns null rates or comparisons when a denominator is unavailable. Notification preferences are persisted, but no email delivery service is configured.
+The suites use isolated temporary SQLite databases and cover authentication and CSRF, event publishing and discovery, registrations and capacity, attendance, analytics, CSV exports, uploads, timezone validation, rate limiting, and production configuration.
 
-## Controlled deployment notes
+## Project layout
 
-Production requires an explicit `DATABASE_URL` and an HTTPS `APP_ORIGIN`; the
-server rejects production startup with a missing database URL or HTTP origin.
-SQLite deployment requires persistent writable storage and backups before any
-upgrade. Follow `docs/sqlite-backup-restore.md` for the safe
-stop/checkpoint/backup/restore procedure. The default sensitive-route rate
-limiter is process-local, so a multi-instance deployment needs a shared
-rate-limit store or a single-process deployment guarantee. The latest
-`npm audit` still reports high-severity advisories for `deepmerge-ts` and
-`effect` through Prisma CLI dependencies. The automatic fix requires a
-breaking Prisma upgrade; see `docs/phase-e-audit.md`.
-
-## Phase G deployment
-
-The release-readiness runbook and safe single-instance Render reference are in
-[`docs/phase-g-deployment.md`](docs/phase-g-deployment.md) and
-[`render.yaml`](render.yaml). In production, the Express service exposes `/api`
-and serves the built Vite `dist/` directory with SPA fallback, so the frontend
-and API can use one HTTPS origin.
-
-Production-shaped commands are:
-
-```bash
-npm ci --include=dev
-npm run db:generate
-npm run typecheck
-npm run typecheck:server
-npm run build
-npx --no-install prisma migrate deploy --schema prisma/schema.prisma
-npm run start
+```text
+prisma/       Prisma schema and SQLite migrations
+server/src/   Express API, middleware, routes, and services
+src/          React application, pages, components, and client services
+tests/        Backend integration tests
+public/       Static public assets
 ```
-
-Run the migration only after the persistent disk is mounted and the pre-release
-SQLite backup is complete. Phase G does not perform a real deployment,
-provision a service or disk, enter secrets, or run a production migration.
